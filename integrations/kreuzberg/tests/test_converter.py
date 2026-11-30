@@ -635,6 +635,24 @@ def test_run_expands_directory_sources(mock_extract: MagicMock, tmp_path: Path, 
     assert mock_extract.call_count == 2
 
 
+@patch(CONVERTER_MODULE + ".extract_file_sync")
+def test_run_directory_expansion_skips_dotted_subdirectories(
+    mock_extract: MagicMock, tmp_path: Path, make_mock_result
+) -> None:
+    (tmp_path / "a.txt").write_text("a")
+    (tmp_path / "v1.2").mkdir()
+    (tmp_path / ".git").mkdir()
+    mock_extract.return_value = make_mock_result(content="text")
+
+    converter = KreuzbergConverter(batch=False)
+    result = converter.run(sources=[tmp_path])
+
+    assert len(result["documents"]) == 1
+    assert mock_extract.call_count == 1
+    mock_extract.assert_called_once()
+    assert Path(mock_extract.call_args[0][0]).name == "a.txt"
+
+
 @patch(CONVERTER_MODULE + ".extract_bytes_sync")
 @patch(CONVERTER_MODULE + ".detect_mime_type")
 def test_extract_sequential_with_bytestream(
